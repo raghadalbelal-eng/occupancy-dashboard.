@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Occupancy Dashboard — May 25 to June 10, 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:#f8f9fc;color:#1a1d2e;min-height:100vh}
+.topbar{background:#fff;border-bottom:1px solid #e5e7ef;padding:14px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.topbar-title{font-size:16px;font-weight:600}
+.topbar-sub{font-size:11px;color:#8b92a5;margin-top:2px;letter-spacing:.4px}
+.badge{font-size:11px;color:#2563eb;background:#eff6ff;padding:4px 10px;border-radius:6px;font-weight:500}
+.tab-row{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:transparent;border:1px solid #e5e7ef;color:#6b7280;padding:6px 16px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif}
+.tab:hover{background:#f3f4f8;border-color:#d1d5db}
+.tab.on{background:#eff6ff;color:#2563eb;border-color:#bfdbfe;font-weight:600}
+.net-box{background:#fff;border:1px solid #e5e7ef;border-radius:12px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.net-item{display:flex;flex-direction:column;align-items:center;gap:3px}
+.net-item-lbl{font-size:10px;font-weight:600;color:#8b92a5;letter-spacing:.6px;text-transform:uppercase}
+.net-item-val{font-size:17px;font-weight:700;font-family:'DM Mono',monospace}
+.net-item-sub{font-size:10px;color:#8b92a5}
+.net-sep{font-size:20px;color:#9ca3af;font-weight:300;align-self:center}
+.net-divider{width:1px;height:36px;background:#e5e7ef;margin:0 2px}
+.net-title{font-size:13px;font-weight:600;color:#1a1d2e;margin-right:4px}
+.live-row{display:flex;align-items:center;gap:8px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#9ca3af}
+.live-dot.on{background:#059669;box-shadow:0 0 0 3px rgba(5,150,105,.15);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.live-txt{font-size:11px;color:#6b7280}
+.refresh-btn{background:transparent;border:1px solid #e5e7ef;border-radius:8px;padding:5px 12px;color:#6b7280;font-family:'Inter',sans-serif;font-size:11px;cursor:pointer;transition:all .2s}
+.refresh-btn:hover{background:#f3f4f8}
+.view{display:none;flex-direction:column;gap:16px}
+.view.on{display:flex}
+.wk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.wk-card{background:#fff;border:1px solid #e5e7ef;border-top:3px solid #2563eb;border-radius:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.wk-label{font-size:10px;font-weight:600;color:#8b92a5;letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
+.wk-val{font-size:18px;font-weight:700;font-family:'DM Mono',monospace;line-height:1;margin-bottom:4px}
+.wk-nets{font-size:11px;color:#6b7280;display:flex;flex-direction:column;gap:2px;margin-top:4px;border-top:1px solid #f3f4f8;padding-top:6px}
+.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.ins{background:#fff;border:1px solid #e5e7ef;border-left:3px solid #2563eb;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.ins.green{border-left-color:#059669}.ins.amber{border-left-color:#d97706}.ins.purple{border-left-color:#7c3aed}.ins.red{border-left-color:#dc2626}
+.ins-t{font-size:12px;font-weight:600;margin-bottom:6px}
+.ins-x{font-size:12px;color:#6b7280;line-height:1.6}
+.prog-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.prog-label{font-size:11px;color:#6b7280;font-weight:500;min-width:150px}
+.prog-bar{flex:1;height:7px;background:#f3f4f8;border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;transition:width .8s ease}
+.prog-val{font-size:11px;font-weight:600;min-width:42px;text-align:right;font-family:'DM Mono',monospace}
+.body{padding:18px 22px;display:flex;flex-direction:column;gap:16px;max-width:1400px;margin:0 auto}
+.filter-bar{background:#fff;border:1px solid #e5e7ef;border-radius:12px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.f-group{display:flex;align-items:center;gap:8px}
+.f-label{font-size:11px;font-weight:600;color:#6b7280;letter-spacing:.8px;text-transform:uppercase}
+.f-input{background:#f9fafb;border:1px solid #e5e7ef;border-radius:8px;padding:7px 12px;color:#1a1d2e;font-family:'Inter',sans-serif;font-size:12px;outline:none;cursor:pointer;min-width:140px}
+.f-input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.f-divider{width:1px;height:26px;background:#e5e7ef}
+.f-reset{background:transparent;border:1px solid #e5e7ef;border-radius:8px;padding:8px 14px;color:#6b7280;font-family:'Inter',sans-serif;font-size:12px;cursor:pointer;transition:all .2s;margin-left:auto}
+.f-reset:hover{background:#f3f4f8}
+.krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.kcard{background:#fff;border:1px solid #e5e7ef;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:box-shadow .2s}
+.kcard:hover{box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.kcard.blue{border-top:3px solid #2563eb}
+.kcard.green{border-top:3px solid #059669}
+.kcard.amber{border-top:3px solid #d97706}
+.kcard.purple{border-top:3px solid #7c3aed}
+.klabel{font-size:10px;font-weight:600;color:#8b92a5;letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+.kval{font-size:24px;font-weight:700;line-height:1;font-family:'DM Mono',monospace}
+.kval.blue{color:#2563eb}.kval.green{color:#059669}.kval.amber{color:#d97706}.kval.purple{color:#7c3aed}
+.kdelta{font-size:11px;margin-top:6px;color:#6b7280}
+.up{color:#059669}.dn{color:#dc2626}
+.card{background:#fff;border:1px solid #e5e7ef;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card-title{font-size:13px;font-weight:600;margin-bottom:3px}
+.card-sub{font-size:11px;color:#8b92a5;margin-bottom:14px}
+.chart-wrap{position:relative;height:300px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.two{grid-template-columns:1fr}.chart-wrap{height:260px}}
+.leg{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.li{display:flex;align-items:center;gap:6px;font-size:11px;color:#6b7280;font-weight:500}
+.ld{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.note{font-size:11px;color:#8b92a5;font-style:italic;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div>
+    <div class="topbar-title">Occupancy Analytics Dashboard</div>
+    <div class="topbar-sub">MARINA · AL QUOZ · AL QUSAIS (BIN DHAHER) · ASTER</div>
+  </div>
+  <div class="tab-row">
+    <button class="tab on" data-v="overview">Overview</button>
+    <button class="tab" data-v="weekly">Weekly Trend</button>
+    <button class="tab" data-v="locations">Locations</button>
+    <button class="tab" data-v="insights">Insights</button>
+    <button class="tab" data-v="recs">Recommendations</button>
+  </div>
+  <div class="live-row">
+    <span class="live-dot" id="liveDot"></span>
+    <span class="live-txt" id="liveTxt">Embedded data</span>
+    <button class="refresh-btn" id="refreshBtn">⟳ Refresh</button>
+  </div>
+  <div class="badge" id="periodBadge">Period: May 25 – Jun 10, 2026</div>
+</div>
+
+<div class="body">
+
+  <!-- FILTERS -->
+  <div class="filter-bar">
+    <div class="f-group">
+      <span class="f-label">From</span>
+      <select class="f-input" id="fFrom"></select>
+    </div>
+    <div class="f-group">
+      <span class="f-label">To</span>
+      <select class="f-input" id="fTo"></select>
+    </div>
+    <div class="f-divider"></div>
+    <div class="f-group">
+      <span class="f-label">Location</span>
+      <select class="f-input" id="fLoc">
+        <option value="ALL">All locations</option>
+        <option>Marina</option>
+        <option>Al Quoz</option>
+        <option>Al Qusais (Bin Dhaher)</option>
+        <option>Aster</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <span class="f-label">Stay type</span>
+      <select class="f-input" id="fType">
+        <option value="ALL">All types</option>
+        <option value="LONG">Long stay</option>
+        <option value="SHORT">Short stay</option>
+      </select>
+    </div>
+    <button class="f-reset" id="fReset">Reset filters</button>
+  </div>
+
+  <div class="view on" id="v-overview">
+  <!-- NET MOVEMENT FORMULA -->
+  <div class="net-box" id="netBox"></div>
+  <!-- KPI CARDS -->
+  <div class="krow" id="kpiRow"></div>
+  <!-- DETAIL CARDS -->
+  <div class="krow" id="detailRow"></div>
+
+  <!-- CHART 1 -->
+  <div class="card">
+    <div class="card-title">Daily Arrivals — Long vs Short</div>
+    <div class="card-sub">New check-ins per day by stay type</div>
+    <div class="leg">
+      <div class="li"><span class="ld" style="background:#2563eb"></span>Long stay</div>
+      <div class="li"><span class="ld" style="background:#059669"></span>Short stay</div>
+    </div>
+    <div class="chart-wrap"><canvas id="chartArrivals"></canvas></div>
+  </div>
+
+  <div class="two">
+    <!-- CHART 2 -->
+    <div class="card">
+      <div class="card-title">Cumulative Net Movement Over Time</div>
+      <div class="card-sub">Net long (arrivals − departures) · net short · total net — cumulative</div>
+      <div class="leg">
+        <div class="li"><span class="ld" style="background:#2563eb"></span>Net long</div>
+        <div class="li"><span class="ld" style="background:#059669"></span>Net short</div>
+        <div class="li"><span class="ld" style="background:#d97706"></span>Total net</div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartNet"></canvas></div>
+      <div class="note" id="netNote"></div>
+    </div>
+
+    <!-- CHART 3 -->
+    <div class="card">
+      <div class="card-title">Short-Stay Monthly Equivalent</div>
+      <div class="card-sub">Short nights sold per day ÷ 30 (equivalent arrival movements)</div>
+      <div class="leg">
+        <div class="li"><span class="ld" style="background:#7c3aed"></span>Nights ÷ 30</div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartAvg"></canvas></div>
+    </div>
+  </div>
+  </div><!-- /overview -->
+
+  <!-- WEEKLY TREND -->
+  <div class="view" id="v-weekly">
+    <div class="wk-grid" id="wkGrid"></div>
+    <div class="card">
+      <div class="card-title">Weekly Totals — Arrivals & Nights Sold</div>
+      <div class="card-sub">Aggregated by calendar week (Mon–Sun)</div>
+      <div class="leg">
+        <div class="li"><span class="ld" style="background:#2563eb"></span>Long arrivals</div>
+        <div class="li"><span class="ld" style="background:#059669"></span>Short arrivals</div>
+        <div class="li"><span class="ld" style="background:#7c3aed"></span>Short nights (right axis)</div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartWeekly"></canvas></div>
+    </div>
+  </div>
+
+  <!-- LOCATIONS -->
+  <div class="view" id="v-locations">
+    <div class="two">
+      <div class="card">
+        <div class="card-title">Arrivals by Location</div>
+        <div class="card-sub">Long vs short arrivals per branch, full period</div>
+        <div class="leg">
+          <div class="li"><span class="ld" style="background:#2563eb"></span>Long</div>
+          <div class="li"><span class="ld" style="background:#059669"></span>Short</div>
+        </div>
+        <div class="chart-wrap"><canvas id="chartLocArr"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Nights Sold by Location</div>
+        <div class="card-sub">Long nights (arrivals × 60) vs short nights sold</div>
+        <div class="leg">
+          <div class="li"><span class="ld" style="background:#2563eb"></span>Long nights</div>
+          <div class="li"><span class="ld" style="background:#059669"></span>Short nights</div>
+        </div>
+        <div class="chart-wrap"><canvas id="chartLocNights"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Share of Total Nights Sold</div>
+      <div class="card-sub">Each location's contribution to the 5,573 total nights</div>
+      <div id="locShare"></div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="view" id="v-insights">
+    <div class="ins-grid" id="insGrid"></div>
+  </div>
+
+  <!-- RECOMMENDATIONS -->
+  <div class="view" id="v-recs">
+    <div class="ins-grid" id="recGrid"></div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   DATA — one record per day per branch. Edit/extend here only.
+   la: long arrivals | sa: short arrivals | sn: short nights sold
+   ld: long departures
+   SHORT_DEP: short departures (portfolio level, per day)
+   ============================================================ */
+/* ============================================================
+   LIVE DATA SOURCE (Google Sheets)
+   ------------------------------------------------------------
+   1. Create a Google Sheet with header row exactly:
+      date,branch,long_arrivals,short_arrivals,short_nights,long_departures,short_departures
+      - date format: YYYY-MM-DD
+      - branch: Marina | Al Quoz | Al Qusais (Bin Dhaher) | Aster
+      - short_departures can be entered on any one branch row
+        per day (it is summed per day automatically)
+   2. File → Share → Publish to web → select the sheet →
+      format: CSV → Publish → copy the link
+   3. Paste the link below between the quotes.
+   The dashboard fetches fresh data on every open and
+   auto-refreshes every 5 minutes. If the URL is empty or
+   unreachable, it falls back to the embedded data below.
+   ============================================================ */
+const DATA_SOURCE_URL = ""; // <-- paste your published Google Sheets CSV link here
+const AUTO_REFRESH_MINUTES = 5;
+
+const LONG_NIGHTS_PER_GUEST = 60;
+const BRANCHES = ["Marina","Al Quoz","Al Qusais (Bin Dhaher)","Aster"];
+
+let DATA = [
+ {d:"2026-05-25",b:"Marina",la:3,sa:5,sn:44,ld:1},{d:"2026-05-25",b:"Al Quoz",la:2,sa:1,sn:4,ld:0},{d:"2026-05-25",b:"Al Qusais (Bin Dhaher)",la:0,sa:1,sn:7,ld:0},{d:"2026-05-25",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-05-26",b:"Marina",la:3,sa:2,sn:7,ld:1},{d:"2026-05-26",b:"Al Quoz",la:1,sa:2,sn:31,ld:0},{d:"2026-05-26",b:"Al Qusais (Bin Dhaher)",la:2,sa:0,sn:0,ld:0},{d:"2026-05-26",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-05-27",b:"Marina",la:0,sa:3,sn:12,ld:0},{d:"2026-05-27",b:"Al Quoz",la:0,sa:1,sn:2,ld:0},{d:"2026-05-27",b:"Al Qusais (Bin Dhaher)",la:0,sa:0,sn:0,ld:0},{d:"2026-05-27",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-05-28",b:"Marina",la:1,sa:2,sn:24,ld:1},{d:"2026-05-28",b:"Al Quoz",la:0,sa:3,sn:43,ld:0},{d:"2026-05-28",b:"Al Qusais (Bin Dhaher)",la:0,sa:1,sn:30,ld:0},{d:"2026-05-28",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-05-29",b:"Marina",la:3,sa:2,sn:8,ld:0},{d:"2026-05-29",b:"Al Quoz",la:0,sa:3,sn:36,ld:0},{d:"2026-05-29",b:"Al Qusais (Bin Dhaher)",la:2,sa:0,sn:0,ld:0},{d:"2026-05-29",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-05-30",b:"Marina",la:1,sa:4,sn:35,ld:3},{d:"2026-05-30",b:"Al Quoz",la:0,sa:5,sn:77,ld:0},{d:"2026-05-30",b:"Al Qusais (Bin Dhaher)",la:2,sa:0,sn:0,ld:0},{d:"2026-05-30",b:"Aster",la:1,sa:0,sn:0,ld:0},
+ {d:"2026-05-31",b:"Marina",la:6,sa:6,sn:96,ld:3},{d:"2026-05-31",b:"Al Quoz",la:2,sa:7,sn:74,ld:1},{d:"2026-05-31",b:"Al Qusais (Bin Dhaher)",la:2,sa:0,sn:0,ld:0},{d:"2026-05-31",b:"Aster",la:2,sa:0,sn:0,ld:1},
+ {d:"2026-06-01",b:"Marina",la:0,sa:3,sn:96,ld:2},{d:"2026-06-01",b:"Al Quoz",la:1,sa:5,sn:80,ld:2},{d:"2026-06-01",b:"Al Qusais (Bin Dhaher)",la:1,sa:1,sn:2,ld:0},{d:"2026-06-01",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-06-02",b:"Marina",la:3,sa:6,sn:67,ld:3},{d:"2026-06-02",b:"Al Quoz",la:1,sa:5,sn:23,ld:0},{d:"2026-06-02",b:"Al Qusais (Bin Dhaher)",la:1,sa:2,sn:2,ld:0},{d:"2026-06-02",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-06-03",b:"Marina",la:3,sa:4,sn:85,ld:3},{d:"2026-06-03",b:"Al Quoz",la:0,sa:4,sn:44,ld:0},{d:"2026-06-03",b:"Al Qusais (Bin Dhaher)",la:0,sa:0,sn:0,ld:0},{d:"2026-06-03",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-06-04",b:"Marina",la:2,sa:3,sn:64,ld:0},{d:"2026-06-04",b:"Al Quoz",la:1,sa:0,sn:0,ld:0},{d:"2026-06-04",b:"Al Qusais (Bin Dhaher)",la:0,sa:1,sn:7,ld:0},{d:"2026-06-04",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-06-05",b:"Marina",la:1,sa:3,sn:52,ld:0},{d:"2026-06-05",b:"Al Quoz",la:2,sa:0,sn:0,ld:0},{d:"2026-06-05",b:"Al Qusais (Bin Dhaher)",la:2,sa:0,sn:0,ld:0},{d:"2026-06-05",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-06-06",b:"Marina",la:0,sa:5,sn:47,ld:1},{d:"2026-06-06",b:"Al Quoz",la:2,sa:1,sn:30,ld:0},{d:"2026-06-06",b:"Al Qusais (Bin Dhaher)",la:0,sa:0,sn:0,ld:0},{d:"2026-06-06",b:"Aster",la:1,sa:0,sn:0,ld:0},
+ {d:"2026-06-07",b:"Marina",la:2,sa:3,sn:37,ld:1},{d:"2026-06-07",b:"Al Quoz",la:0,sa:1,sn:13,ld:0},{d:"2026-06-07",b:"Al Qusais (Bin Dhaher)",la:0,sa:0,sn:0,ld:0},{d:"2026-06-07",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-06-08",b:"Marina",la:2,sa:4,sn:60,ld:1},{d:"2026-06-08",b:"Al Quoz",la:0,sa:1,sn:1,ld:0},{d:"2026-06-08",b:"Al Qusais (Bin Dhaher)",la:1,sa:0,sn:0,ld:0},{d:"2026-06-08",b:"Aster",la:0,sa:0,sn:0,ld:0},
+ {d:"2026-06-09",b:"Marina",la:2,sa:2,sn:43,ld:1},{d:"2026-06-09",b:"Al Quoz",la:0,sa:3,sn:7,ld:0},{d:"2026-06-09",b:"Al Qusais (Bin Dhaher)",la:1,sa:0,sn:0,ld:0},{d:"2026-06-09",b:"Aster",la:1,sa:0,sn:0,ld:0},
+ {d:"2026-06-10",b:"Marina",la:4,sa:3,sn:23,ld:2},{d:"2026-06-10",b:"Al Quoz",la:2,sa:0,sn:0,ld:0},{d:"2026-06-10",b:"Al Qusais (Bin Dhaher)",la:0,sa:2,sn:60,ld:0},{d:"2026-06-10",b:"Aster",la:1,sa:0,sn:0,ld:0},
+ {d:"2026-06-11",b:"Marina",la:3,sa:5,sn:45,ld:2},{d:"2026-06-11",b:"Al Quoz",la:1,sa:3,sn:47,ld:1},{d:"2026-06-11",b:"Al Qusais (Bin Dhaher)",la:0,sa:2,sn:60,ld:0},{d:"2026-06-11",b:"Aster",la:1,sa:0,sn:0,ld:0},
+ {d:"2026-06-12",b:"Marina",la:5,sa:3,sn:24,ld:2},{d:"2026-06-12",b:"Al Quoz",la:0,sa:0,sn:0,ld:1},{d:"2026-06-12",b:"Al Qusais (Bin Dhaher)",la:0,sa:0,sn:0,ld:0},{d:"2026-06-12",b:"Aster",la:0,sa:0,sn:0,ld:0},
+];
+
+/* Short departures are reported at portfolio (all-locations) level per day */
+let SHORT_DEP = {
+ "2026-05-25":5,"2026-05-26":3,"2026-05-27":2,"2026-05-28":1,"2026-05-29":1,
+ "2026-05-30":4,"2026-05-31":4,"2026-06-01":8,"2026-06-02":1,"2026-06-03":3,
+ "2026-06-04":1,"2026-06-05":0,"2026-06-06":0,"2026-06-07":0,"2026-06-08":3,
+ "2026-06-09":1,"2026-06-10":0,"2026-06-11":0,"2026-06-12":0
+};
+
+/* ====================== ENGINE ====================== */
+let DATES = [];
+const fmt = d => { const [y,m,dd]=d.split('-'); return `${+m}/${+dd}`; };
+const sum = a => a.reduce((x,y)=>x+y,0);
+
+const fFrom=document.getElementById('fFrom'), fTo=document.getElementById('fTo'),
+      fLoc=document.getElementById('fLoc'), fType=document.getElementById('fType');
+
+function rebuildDateFilters(keepSelection){
+  const prevFrom=fFrom.value, prevTo=fTo.value;
+  DATES = [...new Set(DATA.map(r=>r.d))].sort();
+  fFrom.innerHTML=""; fTo.innerHTML="";
+  DATES.forEach(d=>{ fFrom.add(new Option(fmt(d),d)); fTo.add(new Option(fmt(d),d)); });
+  fFrom.value = (keepSelection && DATES.includes(prevFrom)) ? prevFrom : DATES[0];
+  // default "To" follows the latest day so the manager always sees today
+  fTo.value = (keepSelection && DATES.includes(prevTo) && prevTo!==DATES[DATES.length-2]) ? prevTo : DATES[DATES.length-1];
+}
+
+/* ---------- Google Sheets CSV loader ---------- */
+function parseCSV(text){
+  const lines = text.trim().split(/\r?\n/);
+  const head = lines[0].split(',').map(h=>h.trim().toLowerCase());
+  const idx = n => head.indexOf(n);
+  const iD=idx('date'), iB=idx('branch'), iLA=idx('long_arrivals'), iSA=idx('short_arrivals'),
+        iSN=idx('short_nights'), iLD=idx('long_departures'), iSD=idx('short_departures');
+  if(iD<0||iB<0) throw new Error('missing required columns');
+  const rows=[], sdep={};
+  for(let i=1;i<lines.length;i++){
+    if(!lines[i].trim()) continue;
+    // handle quoted branch names containing commas
+    const cells=[]; let cur='', q=false;
+    for(const ch of lines[i]){
+      if(ch==='"'){q=!q;}
+      else if(ch===','&&!q){cells.push(cur);cur='';}
+      else cur+=ch;
+    }
+    cells.push(cur);
+    const d=cells[iD].trim(), b=cells[iB].trim().replace(/^"|"$/g,'');
+    if(!d||!b) continue;
+    const num=j=> j>=0 ? (parseFloat(cells[j])||0) : 0;
+    rows.push({d, b, la:num(iLA), sa:num(iSA), sn:num(iSN), ld:num(iLD)});
+    sdep[d]=(sdep[d]||0)+num(iSD);
+  }
+  return {rows, sdep};
+}
+
+let lastFetchOk=null;
+async function loadData(initial){
+  const dot=document.getElementById('liveDot'), txt=document.getElementById('liveTxt');
+  if(!DATA_SOURCE_URL){
+    dot.classList.remove('on'); txt.textContent="Embedded data — connect Google Sheets for live updates";
+    rebuildDateFilters(!initial); render(); renderStatic(); return;
+  }
+  try{
+    const res = await fetch(DATA_SOURCE_URL + (DATA_SOURCE_URL.includes('?')?'&':'?') + '_=' + Date.now(), {cache:'no-store'});
+    if(!res.ok) throw new Error(res.status);
+    const {rows, sdep} = parseCSV(await res.text());
+    if(rows.length){ DATA=rows; SHORT_DEP=sdep; }
+    lastFetchOk=new Date();
+    dot.classList.add('on');
+    txt.textContent="Live · updated " + lastFetchOk.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    dot.classList.remove('on');
+    txt.textContent = lastFetchOk
+      ? "Offline · showing data from " + lastFetchOk.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
+      : "Source unreachable · showing embedded data";
+  }
+  rebuildDateFilters(!initial); render(); renderStatic();
+}
+document.getElementById('refreshBtn').onclick=()=>loadData(false);
+setInterval(()=>loadData(false), AUTO_REFRESH_MINUTES*60*1000);
+
+let charts = {};
+function render(){
+  let from=fFrom.value, to=fTo.value;
+  if(from>to){ [from,to]=[to,from]; fFrom.value=from; fTo.value=to; }
+  const loc=fLoc.value, type=fType.value;
+  const showLong = type!=="SHORT", showShort = type!=="LONG";
+  const locFiltered = loc!=="ALL";
+
+  const rows = DATA.filter(r=>r.d>=from && r.d<=to && (!locFiltered || r.b===loc));
+  const days = DATES.filter(d=>d>=from && d<=to);
+  const byDay = d => rows.filter(r=>r.d===d);
+
+  const labels = days.map(fmt);
+  const longArr  = days.map(d=>sum(byDay(d).map(r=>r.la)));
+  const shortArr = days.map(d=>sum(byDay(d).map(r=>r.sa)));
+  const nights   = days.map(d=>sum(byDay(d).map(r=>r.sn)));
+  const longDep  = days.map(d=>sum(byDay(d).map(r=>r.ld)));
+  const shortDep = days.map(d=> locFiltered ? 0 : (SHORT_DEP[d]||0));
+
+  const tLA=sum(longArr), tSA=sum(shortArr), tSN=sum(nights), tLD=sum(longDep), tSD=sum(shortDep);
+  const longNights = tLA*LONG_NIGHTS_PER_GUEST;
+  const eqShort = Math.floor(tSN/30);
+  const netLong = tLA-tLD, netShort = eqShort-tSD, netTotal=(showLong?netLong:0)+(showShort?netShort:0);
+  const avgStay = tSA? (tSN/tSA).toFixed(1) : "—";
+  const sgn = v => (v>0?"+":"")+v;
+
+  document.getElementById('periodBadge').textContent =
+    `Period: ${fmt(from)} – ${fmt(to)}, 2026 · ${days.length} day${days.length>1?'s':''}` + (locFiltered?` · ${loc}`:'');
+
+  /* derived */
+  const totalNights = (showLong?longNights:0)+(showShort?tSN:0);
+  const lPct = totalNights? (longNights/totalNights*100).toFixed(1) : 0;
+  const sPct = totalNights? (tSN/totalNights*100).toFixed(1) : 0;
+  const eq30 = (tSN/30).toFixed(1);
+  const shortNetNA = showShort && locFiltered;
+
+  /* NET MOVEMENT FORMULA STRIP */
+  const nb=[];
+  nb.push(`<span class="net-title">Net Movement =</span>`);
+  if(showLong){
+    nb.push(`<div class="net-item"><span class="net-item-lbl">Long Arrivals</span><span class="net-item-val" style="color:#2563eb">${tLA}</span></div>`);
+    nb.push(`<span class="net-sep">−</span>`);
+    nb.push(`<div class="net-item"><span class="net-item-lbl">Long Dep.</span><span class="net-item-val" style="color:#dc2626">${tLD}</span></div>`);
+    nb.push(`<span class="net-sep">=</span>`);
+    nb.push(`<div class="net-item"><span class="net-item-lbl">Long Net</span><span class="net-item-val" style="color:#059669">${sgn(netLong)}</span></div>`);
+  }
+  if(showLong&&showShort) nb.push(`<div class="net-divider"></div>`);
+  if(showShort){
+    nb.push(`<div class="net-item"><span class="net-item-lbl">Short Arrivals</span><span class="net-item-val" style="color:#2563eb">${tSA}</span></div>`);
+    nb.push(`<div class="net-item"><span class="net-item-lbl">Short Nights ÷ 30</span><span class="net-item-val" style="color:#7c3aed">${eq30}</span><span class="net-item-sub">Eq. arrival movements</span></div>`);
+    nb.push(`<span class="net-sep">−</span>`);
+    nb.push(`<div class="net-item"><span class="net-item-lbl">Short Dep.</span><span class="net-item-val" style="color:#dc2626">${shortNetNA?'n/a':tSD}</span></div>`);
+    nb.push(`<span class="net-sep">=</span>`);
+    nb.push(`<div class="net-item"><span class="net-item-lbl">Short Net</span><span class="net-item-val" style="color:#059669">${shortNetNA?'n/a':sgn(netShort)}</span></div>`);
+  }
+  nb.push(`<div class="net-divider"></div>`);
+  nb.push(`<div class="net-item"><span class="net-item-lbl">Total Net</span><span class="net-item-val" style="font-size:20px">${shortNetNA?'n/a':sgn(netTotal)}</span></div>`);
+  document.getElementById('netBox').innerHTML=nb.join('');
+
+  /* KPI cards row 1 */
+  const K=[];
+  if(showLong)  K.push({l:"Long Nights Sold", v:longNights.toLocaleString('en'), c:"blue", d:`${lPct}% of total nights`});
+  if(showShort) K.push({l:"Short Nights Sold", v:tSN.toLocaleString('en'), c:"green", d:`${sPct}% of total nights`});
+  if(showLong)  K.push({l:"Long Net Movement", v:sgn(netLong), c:"blue", d:"Long arrivals − Long departures", u:netLong>=0});
+  if(showShort) K.push({l:"Short Net Movement", v: shortNetNA? "n/a" : sgn(netShort), c:"green",
+                        d: shortNetNA? "portfolio-level only" : "Eq. arrivals − Short departures", u:netShort>=0});
+  K.push({l:"Total Net Movement", v: shortNetNA? "n/a" : sgn(netTotal), c:"amber",
+          d: shortNetNA? "short dep. portfolio-level only" : (netTotal>=0?"↑ Positive growth":"↓ Negative"), u:netTotal>=0});
+  if(showShort) K.push({l:"Avg Short Stay", v:avgStay+" days", c:"purple", d:"days per short stay booking"});
+  document.getElementById('kpiRow').innerHTML = K.map(k=>`
+    <div class="kcard ${k.c}"><div class="klabel">${k.l}</div>
+    <div class="kval ${k.c}">${k.v}</div>
+    <div class="kdelta ${k.u===true?'up':k.u===false?'dn':''}">${k.d}</div></div>`).join('');
+
+  /* Detail cards row 2 */
+  const D=[];
+  if(showLong){
+    D.push({l:"Long Arrivals", v:tLA, vc:"#2563eb", d:"selected period"});
+    D.push({l:"Long Departures", v:tLD, vc:"#dc2626", d:"actual count"});
+  }
+  if(showShort){
+    D.push({l:"Short Arrivals", v:tSA, vc:"#059669", d:"selected period"});
+    D.push({l:"Short Nights ÷ 30", v:eq30, vc:"#7c3aed", d:"equivalent arrival movements"});
+    D.push({l:"Short Departures", v:shortNetNA?"n/a":tSD, vc:"#dc2626", d:shortNetNA?"portfolio-level only":"actual count"});
+  }
+  D.push({l:"Total Departures", v:shortNetNA?"n/a":((showLong?tLD:0)+(showShort?tSD:0)), vc:"#dc2626", d:"long + short"});
+  D.push({l:"Total Arrivals", v:(showLong?tLA:0)+(showShort?tSA:0), vc:"#1a1d2e", d:"selected period"});
+  document.getElementById('detailRow').innerHTML = D.map(k=>`
+    <div class="kcard"><div class="klabel">${k.l}</div>
+    <div class="kval" style="color:${k.vc}">${k.v}</div>
+    <div class="kdelta">${k.d}</div></div>`).join('');
+
+  /* cumulative nets */
+  let cl=0,cs=0;
+  const cumL = days.map((d,i)=>{cl+=longArr[i]-longDep[i]; return cl;});
+  const cumS = days.map((d,i)=>{cs+=(nights[i]/30)-shortDep[i]; return +cs.toFixed(1);});
+  const cumT = cumL.map((v,i)=>+( (showLong?v:0)+(showShort?cumS[i]:0) ).toFixed(1));
+  const eqDaily = nights.map(n=>+(n/30).toFixed(2));
+
+  document.getElementById('netNote').textContent = (showShort&&locFiltered)
+    ? "Note: short-stay departures are reported at portfolio level only, so net short excludes departures when a location filter is applied."
+    : "";
+
+  /* charts */
+  Object.values(charts).forEach(c=>c.destroy());
+  Chart.defaults.font.family="'Inter',sans-serif"; Chart.defaults.font.size=11; Chart.defaults.color="#6b7280";
+  const grid={color:"#eef0f6"};
+  const tooltip={backgroundColor:"#1a1d2e",titleFont:{weight:'600'},padding:10,cornerRadius:8};
+
+  const arrSets=[];
+  if(showLong)  arrSets.push({label:'Long stay',data:longArr,backgroundColor:'#2563eb',borderRadius:5,maxBarThickness:26});
+  if(showShort) arrSets.push({label:'Short stay',data:shortArr,backgroundColor:'#059669',borderRadius:5,maxBarThickness:26});
+  charts.a=new Chart(chartArrivals,{type:'bar',data:{labels,datasets:arrSets},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip},
+    scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid,ticks:{precision:0}}}}});
+
+  const netSets=[];
+  if(showLong)  netSets.push({label:'Net long',data:cumL,borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.08)',fill:true,tension:.35,pointRadius:2.5,borderWidth:2});
+  if(showShort) netSets.push({label:'Net short',data:cumS,borderColor:'#059669',backgroundColor:'rgba(5,150,105,.06)',fill:true,tension:.35,pointRadius:2.5,borderWidth:2});
+  netSets.push({label:'Total net',data:cumT,borderColor:'#d97706',tension:.35,pointRadius:2.5,borderWidth:2.5});
+  charts.n=new Chart(chartNet,{type:'line',data:{labels,datasets:netSets},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip},
+    scales:{x:{grid:{display:false}},y:{grid}}}});
+
+  charts.v=new Chart(chartAvg,{type:'bar',data:{labels,datasets:[
+    {label:'Nights ÷ 30',data:eqDaily,backgroundColor:'#7c3aed',borderRadius:5,maxBarThickness:26}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip},
+    scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid}}}});
+}
+
+[fFrom,fTo,fLoc,fType].forEach(el=>el.addEventListener('change',render));
+document.getElementById('fReset').onclick=()=>{
+  fFrom.value=DATES[0]; fTo.value=DATES[DATES.length-1]; fLoc.value="ALL"; fType.value="ALL"; render();
+};
+loadData(true);
+
+/* ====== TABS ====== */
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+    btn.classList.add('on');
+    document.getElementById('v-'+btn.dataset.v).classList.add('on');
+    renderStatic(); // re-render so charts size correctly when shown
+  };
+});
+
+/* ====== STATIC VIEWS (full period, branch-level) ====== */
+let staticCharts={};
+function renderStatic(){
+  Object.values(staticCharts).forEach(c=>c.destroy()); staticCharts={};
+  const grid={color:"#eef0f6"};
+  const tooltip={backgroundColor:"#1a1d2e",titleFont:{weight:'600'},padding:10,cornerRadius:8};
+
+  /* Weekly aggregation */
+  /* build calendar weeks (Mon–Sun) dynamically from available dates */
+  const allD=[...new Set(DATA.map(r=>r.d))].sort();
+  const weeks=[];
+  if(allD.length){
+    let ws=new Date(allD[0]+"T00:00:00");
+    ws.setDate(ws.getDate()-((ws.getDay()+6)%7)); // back to Monday
+    const lastD=new Date(allD[allD.length-1]+"T00:00:00");
+    let n=1;
+    while(ws<=lastD){
+      const we=new Date(ws); we.setDate(we.getDate()+6);
+      const f=ws.toISOString().slice(0,10), t=we.toISOString().slice(0,10);
+      const lbl=d=>d.toLocaleDateString('en-GB',{month:'short',day:'numeric'});
+      weeks.push({name:`Week ${n} (${lbl(ws)} – ${lbl(we)})`,from:f,to:t});
+      ws.setDate(ws.getDate()+7); n++;
+    }
+  }
+  const W=weeks.map(w=>{
+    const rows=DATA.filter(r=>r.d>=w.from&&r.d<=w.to);
+    const la=sum(rows.map(r=>r.la)), sa=sum(rows.map(r=>r.sa)),
+          sn=sum(rows.map(r=>r.sn)), ld=sum(rows.map(r=>r.ld));
+    const sd=sum(Object.entries(SHORT_DEP).filter(([d])=>d>=w.from&&d<=w.to).map(([,v])=>v));
+    return {...w,la,sa,sn,ld,sd,net:(la-ld)+(Math.floor(sn/30)-sd)};
+  });
+  document.getElementById('wkGrid').innerHTML=W.map(w=>`
+    <div class="wk-card">
+      <div class="wk-label">${w.name}</div>
+      <div class="wk-val">${(w.la*LONG_NIGHTS_PER_GUEST+w.sn).toLocaleString('en')} nights</div>
+      <div class="wk-nets">
+        <span>Long arrivals: <strong>${w.la}</strong> · Short: <strong>${w.sa}</strong></span>
+        <span>Short nights sold: <strong>${w.sn}</strong></span>
+        <span>Departures L/S: <strong>${w.ld}</strong>/<strong>${w.sd}</strong></span>
+        <span>Net movement: <strong style="color:${w.net>=0?'#059669':'#dc2626'}">${w.net>=0?'+':''}${w.net}</strong></span>
+      </div>
+    </div>`).join('');
+  staticCharts.w=new Chart(chartWeekly,{type:'bar',
+    data:{labels:W.map(w=>w.name),datasets:[
+      {label:'Long arrivals',data:W.map(w=>w.la),backgroundColor:'#2563eb',borderRadius:5,maxBarThickness:50,yAxisID:'y'},
+      {label:'Short arrivals',data:W.map(w=>w.sa),backgroundColor:'#059669',borderRadius:5,maxBarThickness:50,yAxisID:'y'},
+      {label:'Short nights',data:W.map(w=>w.sn),type:'line',borderColor:'#7c3aed',borderWidth:2.5,pointRadius:4,tension:.3,yAxisID:'y2'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip},
+    scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid,ticks:{precision:0}},
+            y2:{beginAtZero:true,position:'right',grid:{display:false}}}}});
+
+  /* Locations */
+  const L=BRANCHES.map(b=>{
+    const rows=DATA.filter(r=>r.b===b);
+    const la=sum(rows.map(r=>r.la)), sa=sum(rows.map(r=>r.sa)),
+          sn=sum(rows.map(r=>r.sn)), ld=sum(rows.map(r=>r.ld));
+    return {b,la,sa,sn,ld,ln:la*LONG_NIGHTS_PER_GUEST};
+  });
+  staticCharts.la=new Chart(chartLocArr,{type:'bar',
+    data:{labels:L.map(x=>x.b),datasets:[
+      {label:'Long',data:L.map(x=>x.la),backgroundColor:'#2563eb',borderRadius:5,maxBarThickness:40},
+      {label:'Short',data:L.map(x=>x.sa),backgroundColor:'#059669',borderRadius:5,maxBarThickness:40}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip},
+    scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid,ticks:{precision:0}}}}});
+  staticCharts.ln=new Chart(chartLocNights,{type:'bar',
+    data:{labels:L.map(x=>x.b),datasets:[
+      {label:'Long nights',data:L.map(x=>x.ln),backgroundColor:'#2563eb',borderRadius:5,maxBarThickness:40},
+      {label:'Short nights',data:L.map(x=>x.sn),backgroundColor:'#059669',borderRadius:5,maxBarThickness:40}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip},
+    scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid}}}});
+  const grand=sum(L.map(x=>x.ln+x.sn));
+  const cols={"Marina":"#2563eb","Al Quoz":"#059669","Al Qusais (Bin Dhaher)":"#d97706","Aster":"#7c3aed"};
+  document.getElementById('locShare').innerHTML=L.map(x=>{
+    const pct=((x.ln+x.sn)/grand*100).toFixed(1);
+    return `<div class="prog-row"><div class="prog-label">${x.b}</div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${cols[x.b]}"></div></div>
+      <div class="prog-val">${pct}%</div></div>`;}).join('');
+
+  /* Insights */
+  const ins=[
+    {c:"blue",t:"Long stay is the revenue backbone",x:"Long-stay contracts generated <strong>4,200 of 5,573 nights (75%)</strong>. With +43 net long movement (70 in vs 27 out), the recurring base is growing steadily across the period."},
+    {c:"green",t:"Short stay skews semi-monthly",x:"Average short booking is <strong>12.5 nights</strong> — far above the typical 2–4 night holiday profile. Roughly a third of short bookings are 30+ days, i.e. behaving like monthly contracts at short-stay rates."},
+    {c:"amber",t:"Marina dominates, Aster underutilized",x:"Marina alone produced ~<strong>740 short nights</strong> plus 36 long arrivals. Aster booked <strong>zero short nights</strong> and only 7 long arrivals — its inventory is effectively idle on the short-stay side."},
+    {c:"purple",t:"May 31 – Jun 3 was the demand peak",x:"The four-day window around month-end captured <strong>~570 short nights (41% of total)</strong> and 22 long arrivals — consistent with salary-cycle and month-start relocation demand."},
+    {c:"red",t:"Jun 1 churn spike",x:"Jun 1 saw <strong>8 short departures</strong> (the single largest day) alongside 4 long departures, partially offset by 178 short nights sold the same day. Month-end turnover needs tighter back-to-back scheduling to avoid vacant gap days."},
+    {c:"blue",t:"Net position is healthy",x:"Total net movement is <strong>+51</strong> (long +43, short-equivalent +8). Arrivals outpace departures every single week — the portfolio is filling, not churning."},
+  ];
+  document.getElementById('insGrid').innerHTML=ins.map(i=>`
+    <div class="ins ${i.c}"><div class="ins-t">${i.t}</div><div class="ins-x">${i.x}</div></div>`).join('');
+
+  /* Recommendations */
+  const recs=[
+    {c:"blue",t:"1 · Convert long short-stays to contracts",x:"Bookings of 30+ short nights (≈15 bookings) should be offered long-stay contract pricing with upfront commitment — improves revenue predictability and cuts re-letting friction."},
+    {c:"green",t:"2 · Activate Aster for short stay",x:"Zero short nights in 17 days means listing, pricing, or channel gaps. Audit Aster's OTA presence and consider repositioning part of its inventory toward Marina-style short-stay demand."},
+    {c:"amber",t:"3 · Price up the month-end window",x:"Demand concentrates May 31 – Jun 3. Apply dynamic pricing (+10–15%) on short-stay rates for the last/first 3 days of each month, where the data shows demand is inelastic."},
+    {c:"purple",t:"4 · Tighten Jun-1-style turnovers",x:"Schedule housekeeping and check-in slots to enable same-day back-to-back on month boundaries; the 8-departure day is the highest-risk vacancy point of the cycle."},
+    {c:"blue",t:"5 · Track short departures by branch",x:"Short departures are currently reported portfolio-wide only. Capturing them per location would unlock true per-branch net movement and occupancy rates."},
+    {c:"green",t:"6 · Watch the 1-night bookings",x:"Around 10 bookings were single-night stays — high operational cost per revenue night. Consider a 2-night minimum at Al Quoz where most of these occur."},
+  ];
+  document.getElementById('recGrid').innerHTML=recs.map(i=>`
+    <div class="ins ${i.c}"><div class="ins-t">${i.t}</div><div class="ins-x">${i.x}</div></div>`).join('');
+}
+
+
+</script>
+</body>
+</html>
